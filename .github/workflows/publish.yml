@@ -20,7 +20,7 @@ jobs:
 
       - uses: vmactions/dragonflybsd-vm@v1
         with:
-          release: "${{ matrix.version }}.0"
+          release: "${{ matrix.version }}.2"
           usesh: true
           sync: rsync
           copyback: true
@@ -39,7 +39,7 @@ jobs:
             run ./ppkg install dragonflybsd-${{ matrix.version }}-x86_64/bsdtar --static --profile=${{ matrix.profile }}
             run ./ppkg bundle  dragonflybsd-${{ matrix.version }}-x86_64/bsdtar .tar.xz
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: bsdtar---dragonflybsd-${{ matrix.version }}-x86_64.${{ matrix.profile }}.tar.xz
           path: bsdtar-*-dragonflybsd-${{ matrix.version }}-x86_64.${{ matrix.profile }}.tar.xz
@@ -78,7 +78,7 @@ jobs:
             run ./ppkg install freebsd-${{ matrix.version }}-amd64/bsdtar --static --profile=${{ matrix.profile }}
             run ./ppkg bundle  freebsd-${{ matrix.version }}-amd64/bsdtar .tar.xz
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: bsdtar---freebsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
           path: bsdtar-*-freebsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
@@ -117,7 +117,7 @@ jobs:
             run ./ppkg install openbsd-${{ matrix.version }}-amd64/bsdtar --profile=${{ matrix.profile }}
             run ./ppkg bundle  openbsd-${{ matrix.version }}-amd64/bsdtar .tar.xz
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: bsdtar---openbsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
           path: bsdtar-*-openbsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
@@ -158,7 +158,7 @@ jobs:
             run ./ppkg install netbsd-${{ matrix.version }}-amd64/bsdtar --static --profile=${{ matrix.profile }}
             run ./ppkg bundle  netbsd-${{ matrix.version }}-amd64/bsdtar .tar.xz
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: bsdtar---netbsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
           path: bsdtar-*-netbsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
@@ -184,7 +184,7 @@ jobs:
       - run: ./ppkg install macos-${{ matrix.target-version }}-${{ matrix.target-arch }}/bsdtar --profile=${{ matrix.profile }}
       - run: ./ppkg bundle  macos-${{ matrix.target-version }}-${{ matrix.target-arch }}/bsdtar .tar.xz
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: bsdtar---macos-${{ matrix.target-version }}-${{ matrix.target-arch }}.${{ matrix.profile }}.tar.xz
           path: bsdtar-*.tar.xz
@@ -245,7 +245,7 @@ jobs:
 
       - run: ls
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: bsdtar---linux-${{ matrix.target-arch }}.${{ matrix.profile }}.tar.xz
           path: bsdtar-*-linux-*.${{ matrix.profile }}.tar.xz
@@ -274,7 +274,7 @@ jobs:
       - run: ./ndk-pkg bundle  android-35-x86_64/bsdtar      .tar.xz
       - run: ./ndk-pkg bundle  android-35-x86/bsdtar         .tar.xz
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: bsdtar---android
           path: bsdtar-*-android-*.tar.xz
@@ -289,7 +289,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
 
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: '*'
           path: .
@@ -311,6 +311,7 @@ jobs:
       - run: git -c init.defaultBranch=master init
       - run: git remote add origin ${{ github.repositoryUrl }}
 
-      - run: |
-          TAGNAME="$(date +%Y.%m.%d)"
-          gh release create "$TAGNAME" bin/bsdtar-* --title "$TAGNAME"
+      - id: tagname
+        run: printf 'TAGNAME=%s\n' "$(date +%Y.%m.%d)" >> "$GITHUB_OUTPUT"
+
+      - run: gh release create ${{ steps.tagname.outputs.TAGNAME }} bin/bsdtar-* --title ${{ steps.tagname.outputs.TAGNAME }}
