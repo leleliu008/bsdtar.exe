@@ -19,10 +19,6 @@ jobs:
       - run: curl -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
       - run: chmod a+x ppkg
 
-      - run: curl -LO https://github.com/leleliu008/uppm-package-repository-dragonflybsd-6.4-x86_64/releases/download/2023.12.04/curl-8.3.0-dragonflybsd-6.4-x86_64.tar.xz
-      - run: tar xvf curl-8.3.0-dragonflybsd-6.4-x86_64.tar.xz --strip-components=1
-      - run: rm -rf include/ lib/ share/
-
       - uses: vmactions/dragonflybsd-vm@v1
         with:
           release: "${{ matrix.version }}.2"
@@ -30,27 +26,27 @@ jobs:
           sync: rsync
           copyback: true
           run: |
-            run() {
-              printf "\033[0;35m==>\033[0m \033[0;32m%b\n\033[0m" "$*"
-              eval "$@"
-            }
-
             set -e
 
-            export GITHUB_ACTIONS=true
+            run() {
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m$*\033[0m"
+              "$@"
+            }
 
-            export PATH="$PWD/bin:$PATH"
+            export GITHUB_ACTIONS=true
 
             run ./ppkg setup
             run ./ppkg update
             run ./ppkg install dragonflybsd-${{ matrix.version }}-x86_64/bsdtar --static --profile=${{ matrix.profile }}
             run ./ppkg bundle  dragonflybsd-${{ matrix.version }}-x86_64/bsdtar .tar.xz
 
+      - id: filename
+        run: printf 'FILENAME=%s\n' "$(ls *.tar.xz)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@v6
         with:
-          name: bsdtar---dragonflybsd-${{ matrix.version }}-x86_64.${{ matrix.profile }}.tar.xz
-          path: bsdtar-*-dragonflybsd-${{ matrix.version }}-x86_64.${{ matrix.profile }}.tar.xz
-
+          name: ${{ steps.filename.outputs.FILENAME }}
+          path: ${{ steps.filename.outputs.FILENAME }}
 
 
   midnightbsd:
@@ -64,29 +60,36 @@ jobs:
         profile: [debug, release]
 
     steps:
+      - run: curl -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
+      - run: chmod a+x ppkg
+
       - uses: cross-platform-actions/action@master
         with:
           operating_system: midnightbsd
           version: "${{ matrix.version }}.4"
           shell: bash
           run: |
+            set -e
+
             run() {
-              printf "\033[0;35m==>\033[0m \033[0;32m%b\n\033[0m" "$*"
-              eval "$@"
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m$*\033[0m"
+              "$@"
             }
 
-            run curl -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
-            run chmod a+x ppkg
+            export GITHUB_ACTIONS=true
+
             run ./ppkg setup --syspm
             run ./ppkg update
             run ./ppkg install midnightbsd-${{ matrix.version }}-amd64/bsdtar --static --profile=${{ matrix.profile }}
             run ./ppkg bundle  midnightbsd-${{ matrix.version }}-amd64/bsdtar .tar.xz
 
+      - id: filename
+        run: printf 'FILENAME=%s\n' "$(ls *.tar.xz)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@v6
         with:
-          name: bsdtar---midnightbsd-${{ matrix.version }}-amd64-${{ matrix.profile }}.tar.xz
-          path: bsdtar-*-midnightbsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
-
+          name: ${{ steps.filename.outputs.FILENAME }}
+          path: ${{ steps.filename.outputs.FILENAME }}
 
 
   freebsd:
@@ -96,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['15.1', '15.0', '14.4', '14.3', '14.2', '14.1', '14.0', '13.5', '13.4', '13.3', '13.2']
+        version: ['15.1', '15.0', '14.5', '14.4', '14.3', '14.2', '14.1', '14.0', '13.5', '13.4', '13.3', '13.2']
         profile: [debug, release]
 
     steps:
@@ -109,9 +112,11 @@ jobs:
           version: ${{ matrix.version }}
           shell: bash
           run: |
+            set -e
+
             run() {
-              printf "\033[0;35m==>\033[0m \033[0;32m%b\n\033[0m" "$*"
-              eval "$@"
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m$*\033[0m"
+              "$@"
             }
 
             export GITHUB_ACTIONS=true
@@ -121,11 +126,13 @@ jobs:
             run ./ppkg install freebsd-${{ matrix.version }}-amd64/bsdtar --static --profile=${{ matrix.profile }}
             run ./ppkg bundle  freebsd-${{ matrix.version }}-amd64/bsdtar .tar.xz
 
+      - id: filename
+        run: printf 'FILENAME=%s\n' "$(ls *.tar.xz)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@v6
         with:
-          name: bsdtar---freebsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
-          path: bsdtar-*-freebsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
-
+          name: ${{ steps.filename.outputs.FILENAME }}
+          path: ${{ steps.filename.outputs.FILENAME }}
 
 
   openbsd:
@@ -135,7 +142,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['7.9', '7.8', '7.7', '7.6', '7.5', '7.4', '7.3', '7.2']
+        version: ['8.0', '7.9', '7.8', '7.7', '7.6', '7.5', '7.4', '7.3', '7.2']
         profile: [debug, release]
 
     steps:
@@ -148,9 +155,11 @@ jobs:
           version: ${{ matrix.version }}
           shell: bash
           run: |
+            set -e
+
             run() {
-              printf "\033[0;35m==>\033[0m \033[0;32m%b\n\033[0m" "$*"
-              eval "$@"
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m$*\033[0m"
+              "$@"
             }
 
             export GITHUB_ACTIONS=true
@@ -160,11 +169,13 @@ jobs:
             run ./ppkg install openbsd-${{ matrix.version }}-amd64/bsdtar --profile=${{ matrix.profile }}
             run ./ppkg bundle  openbsd-${{ matrix.version }}-amd64/bsdtar .tar.xz
 
+      - id: filename
+        run: printf 'FILENAME=%s\n' "$(ls *.tar.xz)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@v6
         with:
-          name: bsdtar---openbsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
-          path: bsdtar-*-openbsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
-
+          name: ${{ steps.filename.outputs.FILENAME }}
+          path: ${{ steps.filename.outputs.FILENAME }}
 
 
   netbsd:
@@ -174,11 +185,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['10.1', '10.0', '9.4', '9.3', '9.2']
+        version: ['11.1', '11.0', '10.2', '10.1', '10.0', '9.5', '9.4', '9.3', '9.2']
         profile: [debug, release]
 
     steps:
       - run: curl -LO https://curl.se/ca/cacert.pem
+
       - run: curl -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
       - run: chmod a+x ppkg
 
@@ -188,12 +200,15 @@ jobs:
           version: ${{ matrix.version }}
           shell: bash
           run: |
+            set -e
+
             run() {
-              printf "\033[0;35m==>\033[0m \033[0;32m%b\n\033[0m" "$*"
-              eval "$@"
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m$*\033[0m"
+              "$@"
             }
 
             export GITHUB_ACTIONS=true
+
             export SSL_CERT_FILE="$PWD/cacert.pem"
 
             run ./ppkg setup --syspm
@@ -201,10 +216,13 @@ jobs:
             run ./ppkg install netbsd-${{ matrix.version }}-amd64/bsdtar --static --profile=${{ matrix.profile }}
             run ./ppkg bundle  netbsd-${{ matrix.version }}-amd64/bsdtar .tar.xz
 
+      - id: filename
+        run: printf 'FILENAME=%s\n' "$(ls *.tar.xz)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@v6
         with:
-          name: bsdtar---netbsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
-          path: bsdtar-*-netbsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
+          name: ${{ steps.filename.outputs.FILENAME }}
+          path: ${{ steps.filename.outputs.FILENAME }}
 
 
   macos:
@@ -227,10 +245,13 @@ jobs:
       - run: ./ppkg install macos-${{ matrix.target-version }}-${{ matrix.target-arch }}/bsdtar --profile=${{ matrix.profile }}
       - run: ./ppkg bundle  macos-${{ matrix.target-version }}-${{ matrix.target-arch }}/bsdtar .tar.xz
 
+      - id: filename
+        run: printf 'FILENAME=%s\n' "$(ls *.tar.xz)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@v6
         with:
-          name: bsdtar---macos-${{ matrix.target-version }}-${{ matrix.target-arch }}.${{ matrix.profile }}.tar.xz
-          path: bsdtar-*.tar.xz
+          name: ${{ steps.filename.outputs.FILENAME }}
+          path: ${{ steps.filename.outputs.FILENAME }}
 
 
   linux:
@@ -246,19 +267,11 @@ jobs:
     steps:
       - run: |
           cat > run.sh <<EOF
-          set -ex
-
-          COLOR_GREEN='\033[0;32m'        # Green
-          COLOR_PURPLE='\033[0;35m'       # Purple
-          COLOR_OFF='\033[0m'             # Reset
-
-          echo() {
-              printf '%b\n' "\$*"
-          }
+          set -e
 
           run() {
-              echo "\${COLOR_PURPLE}==>\${COLOR_OFF} \${COLOR_GREEN}\$@\${COLOR_OFF}"
-              eval "\$*"
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m\$*\033[0m"
+              "\$@"
           }
 
           ########################################################################
@@ -282,16 +295,27 @@ jobs:
 
       - run: curl -LO https://raw.githubusercontent.com/alpinelinux/alpine-chroot-install/master/alpine-chroot-install
       - run: chmod +x alpine-chroot-install
+
+      - run: |
+          sed -i -e '/APK_TOOLS_URI:=/c APK_TOOLS_URI=https://gitlab.alpinelinux.org/api/v4/projects/5/packages/generic/v3.0.7/x86_64/apk.static' \
+                 -e '/APK_TOOLS_SHA256:=/c APK_TOOLS_SHA256=c07bf5356eacc9dd7a8c56bc537f46702f007170287403299d52a04264e74b3c' \
+                 -e 's|qemu-user-static|qemu-user-binfmt|' \
+                 -e 's|qemu_arch-static|qemu_arch|' \
+                 alpine-chroot-install
+
       - run: sudo ./alpine-chroot-install -d /alpine -a ${{ matrix.target-arch }}
-      - run: /alpine/enter-chroot sh run.sh
+      - run: /alpine/enter-chroot /bin/sh run.sh
       - run: /alpine/destroy
 
       - run: ls
 
+      - id: filename
+        run: printf 'FILENAME=%s\n' "$(ls *.tar.xz)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@v6
         with:
-          name: bsdtar---linux-${{ matrix.target-arch }}.${{ matrix.profile }}.tar.xz
-          path: bsdtar-*-linux-*.${{ matrix.profile }}.tar.xz
+          name: ${{ steps.filename.outputs.FILENAME }}
+          path: ${{ steps.filename.outputs.FILENAME }}
 
 
   android:
@@ -310,12 +334,12 @@ jobs:
       - run: ./ndk-pkg about
       - run: ./ndk-pkg setup
       - run: ./ndk-pkg update
-      - run: ./ndk-pkg install android-35-arm64-v8a,armeabi-v7a,x86_64,x86/bsdtar --static
+      - run: ./ndk-pkg install android-37-arm64-v8a,armeabi-v7a,x86_64,x86/bsdtar --static
 
-      - run: ./ndk-pkg bundle  android-35-arm64-v8a/bsdtar   .tar.xz
-      - run: ./ndk-pkg bundle  android-35-armeabi-v7a/bsdtar .tar.xz
-      - run: ./ndk-pkg bundle  android-35-x86_64/bsdtar      .tar.xz
-      - run: ./ndk-pkg bundle  android-35-x86/bsdtar         .tar.xz
+      - run: ./ndk-pkg bundle  android-37-arm64-v8a/bsdtar   .tar.xz
+      - run: ./ndk-pkg bundle  android-37-armeabi-v7a/bsdtar .tar.xz
+      - run: ./ndk-pkg bundle  android-37-x86_64/bsdtar      .tar.xz
+      - run: ./ndk-pkg bundle  android-37-x86/bsdtar         .tar.xz
 
       - uses: actions/upload-artifact@v6
         with:
@@ -342,7 +366,7 @@ jobs:
 
       - name: unpack
         run: |
-          set -x
+          set -ex
 
           for f in bsdtar-*.tar.xz
           do
